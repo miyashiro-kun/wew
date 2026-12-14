@@ -1,19 +1,20 @@
 
-const D=window.TOC,$=s=>document.querySelector(s),m=$('main'),nav=$('nav'),HUE=[215,24,340,42,130,195,280];
+const D=window.TOC,$=s=>document.querySelector(s),say=(t,d)=>$('#toast')?.show?.(t,{duration:d}),m=$('main'),nav=$('nav'),HUE=[215,24,340,42,130,195,280];
 const set=$('.set');nav.innerHTML='<a href="#home"><b>Beranda</b></a>'+D.map((p,i)=>`<sakuga-accordion heading="${p.t}">${p.ch.map((c,j)=>`<a href="#c-${i}-${j}">${j?j+'. ':''}${c.t}</a>`).join('')}</sakuga-accordion>`).join('');
 nav.prepend(set);nav.insertAdjacentHTML('beforeend','<a class="gal" href="#galeri">Daftar gambar</a>');
 const flat=D.flatMap((p,i)=>p.ch.map((c,j)=>[i,j]));
-let text;
+let text,pend=false;
 const jobs=[];
 window.PART=(i,a)=>a.forEach((h,j)=>D[i].ch[j].h=h);
 const load=i=>jobs[i]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=`data/part-${i+1}.js`;s.onload=ok;s.onerror=()=>{jobs[i]=null;s.remove();no()};document.head.append(s)});
 const fail=()=>show('<h2>Materi gagal dimuat. Periksa koneksi, lalu muat ulang halaman.</h2>',232);
 const io=new IntersectionObserver(a=>a.forEach(x=>{if(x.isIntersecting){x.target.classList.add('see');io.unobserve(x.target)}}),{rootMargin:'0px 0px -30px'});
-function show(h,hue){document.documentElement.style.setProperty('--h',hue);m.className='';m.innerHTML=h;void m.offsetWidth;m.className='in';scrollTo(0,0);m.querySelectorAll('section').forEach(x=>io.observe(x));
+function show(h,hue){const tr=pend&&cut();pend=false;document.documentElement.style.setProperty('--h',hue);m.className='';m.innerHTML=h;void m.offsetWidth;m.className='in';scrollTo(0,0);
+ m.style.animationDelay=tr?'.4s':'';m.style.animationFillMode=tr?'backwards':'';m.querySelectorAll('section').forEach(x=>tr?setTimeout(()=>io.observe(x),400):io.observe(x));
  m.querySelectorAll('table').forEach(t=>{const h=[...t.rows[0].cells];if(h[0].tagName!=='TH')return;const l=h.map(c=>{const n=c.cloneNode(true);n.querySelectorAll('rt').forEach(r=>r.remove());return n.textContent});t.classList.add('stack');[...t.rows].forEach(r=>[...r.cells].forEach((c,k)=>c.dataset.l=l[k]||''))})}
 function route(){nav.classList.remove('open');const[k,i,j]=location.hash.slice(1).split('-');
  nav.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.hash===location.hash));
- if(k==='galeri')return gallery(1);gallery(0);
+ if(k==='galeri'){pend=false;return gallery(1)}gallery(0);
  if(k!=='c'||!D[i]?.ch[j])return show(`<div class="hero"><h1>Materi Panduan SSW</h1><p lang="ja">しごとの にほんごを、まなぼう</p><p>Materi ujian keterampilan untuk bekerja di Jepang, dengan bahasa yang sederhana.</p></div><div class="grid">${D.map((p,i)=>`<a class="tile" style="--h:${HUE[i]}" href="#c-${i}-0"><b>${p.t}</b>${p.ch.length-1} bab<i>${'共食介建農車宿'[i]}</i></a>`).join('')}</div>`,232);
  if(D[i].ch[j].h===undefined)return load(+i).then(route,fail);
  const n=flat.findIndex(f=>f[0]==i&&f[1]==j),go=(f,l,v)=>f?`<sakuga-button ${v} data-go="#c-${f[0]}-${f[1]}">${l}</sakuga-button>`:'';
@@ -29,7 +30,7 @@ async function search(v){const raw=v;v=v.trim().toLowerCase();if(v.length<2)retu
 let timer;const q=()=>$('#q').root.querySelector('input');
 $('#q').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>search(q().value),250)});
 $('#q').addEventListener('send',e=>{clearTimeout(timer);search(e.detail.text)});
-onhashchange=()=>{clearTimeout(timer);q().value='';route()};
+onhashchange=()=>{clearTimeout(timer);q().value='';pend=!document.body.classList.contains('ingal');route()};
 $('#menu').onclick=()=>nav.classList.add('open');$('#scrim').onclick=()=>nav.classList.remove('open');
 onkeydown=e=>{if(e.key==='Escape')nav.classList.remove('open')};
 $('#fu').addEventListener('change',e=>document.body.classList.toggle('nof',!e.target.checked));
@@ -72,18 +73,18 @@ customElements.whenDefined('sakuga-progress').then(()=>{const t0=performance.now
 setTimeout(enter,3600);
 function gallery(on){
  let G=gallery.g;
- if(!on){if(G){G.on=false;G.el.hidden=true;document.body.classList.remove('ingal');cancelAnimationFrame(G.raf)}return}
+ if(!on){$('#toast')?.hide?.();if(G){G.on=false;G.el.hidden=true;document.body.classList.remove('ingal');cancelAnimationFrame(G.raf)}return}
  if(!G){
-  const el=document.createElement('div');el.id='space';el.innerHTML='<canvas tabindex="0" aria-label="Ruang gambar. Geser untuk berpindah, gulir atau cubit untuk memperbesar."></canvas><p role="status">Memuat gambar…</p><button id="back" hidden>✕ Tutup gambar</button>';document.body.append(el);
+  const el=document.createElement('div');el.id='space';el.innerHTML='<canvas tabindex="0" aria-label="Ruang gambar. Geser untuk berpindah, gulir atau cubit untuk memperbesar."></canvas><button id="back" hidden>✕ Tutup gambar</button>';document.body.append(el);
   G=gallery.g={el,items:[],x:0,y:0,z:0,focus:null,tw:null,hit:[]};
-  const cv=el.querySelector('canvas'),ctx=cv.getContext('2d'),note=el.querySelector('p'),back=el.querySelector('#back'),D0=3000,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const cv=el.querySelector('canvas'),ctx=cv.getContext('2d'),back=el.querySelector('#back'),D0=3000,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const mod=(a,n)=>((a%n)+n)%n,clamp=v=>Math.max(0,Math.min(1,v)),frac=v=>v-Math.floor(v);
   let W,H,vw,vh,f,last=0;
   const size=()=>{const d=Math.min(2,devicePixelRatio||1);vw=el.clientWidth;vh=el.clientHeight;cv.width=vw*d;cv.height=vh*d;ctx.setTransform(d,0,0,d,0,0);f=Math.max(420,Math.min(vw,vh));W=Math.max(3600,vw*5.5);H=Math.max(3600,vh*5.5)};
   const rel=it=>[mod(it.px*W-G.x+W/2,W)-W/2,mod(it.py*H-G.y+H/2,H)-H/2,mod(it.pz*D0-G.z,D0)];
   const fly=(x,y,z,done)=>{G.tw={a:[G.x,G.y,G.z],b:[x,y,z],t:performance.now(),ms:calm?1:1100,done}};
-  const open=it=>{const[dx,dy,dz]=rel(it),k=Math.min(vw*.92/it.w,(vh-190)*1/it.h),to=f/k;if(!G.focus)G.home=G.z;G.focus=it;back.hidden=false;note.textContent=it.alt;fly(G.x+dx,G.y+dy,G.z+dz-to)};
-  const close=()=>{if(!G.focus)return;back.hidden=true;note.textContent=G.hint;fly(G.x,G.y,G.z-f*1.2,()=>G.focus=null)};
+  const open=it=>{const[dx,dy,dz]=rel(it),k=Math.min(vw*.92/it.w,(vh-190)*1/it.h),to=f/k;if(!G.focus)G.home=G.z;G.focus=it;back.hidden=false;say(it.alt,5);fly(G.x+dx,G.y+dy,G.z+dz-to)};
+  const close=()=>{if(!G.focus)return;back.hidden=true;$('#toast')?.hide?.();fly(G.x,G.y,G.z-f*1.2,()=>G.focus=null)};
   const move=(dx,dy,dz)=>{if(G.focus)close();else{G.tw=null;G.x+=dx;G.y+=dy;G.z+=dz}};
   G.draw=t=>{
    if(!G.on)return;const dt=Math.min(50,t-last);last=t;
@@ -107,11 +108,74 @@ function gallery(on){
   cv.addEventListener('wheel',e=>{e.preventDefault();move(e.deltaX*1.5,0,-e.deltaY*(e.ctrlKey?8:1.4))},{passive:false});
   cv.onkeydown=e=>{const m={ArrowLeft:[-120,0,0],ArrowRight:[120,0,0],ArrowUp:[0,-120,0],ArrowDown:[0,120,0],'+':[0,0,200],'=':[0,0,200],'-':[0,0,-200]}[e.key];if(m){e.preventDefault();move(...m)}else if(e.key==='Escape')close();else if(e.key==='Enter'){const h=G.hit.at(-1);if(h)open(h.it)}};
   back.onclick=close;addEventListener('resize',()=>{if(G.on){size();if(G.focus)open(G.focus)}});G.size=size;
-  G.load=async()=>{note.textContent='Memuat gambar…';
-   try{if(typeof load==='function')await Promise.all(D.map((_,i)=>load(i)))}catch{note.textContent='Gambar gagal dimuat. Periksa koneksi, lalu buka menu ini lagi.';G.items=[];return}
+  G.load=async()=>{say('Memuat gambar…',0);
+   try{if(typeof load==='function')await Promise.all(D.map((_,i)=>load(i)))}catch{say('Gambar gagal dimuat. Periksa koneksi, lalu buka menu ini lagi.',5);G.items=[];return}
    const re=/width="(\d+)" height="(\d+)" alt="([^"]*)" src="([^"]+)"/g,t=document.createElement('textarea');
    G.items=D.flatMap(p=>p.ch.flatMap(c=>[...c.h.matchAll(re)])).map(([,w,h,alt,src],i)=>{t.innerHTML=alt;const img=new Image();img.src=src;const k=260/Math.max(+w,+h);return{img,alt:t.value,w:w*k,h:h*k,px:frac(.5+i*.8191725),py:frac(.5+i*.6710436),pz:frac(.5+i*.5497005)}});
-   note.textContent=G.hint=`${G.items.length} gambar. Geser, gulir atau cubit, lalu ketuk satu gambar.`};
+   say(G.hint=`${G.items.length} gambar. Geser, gulir atau cubit, lalu ketuk satu gambar. Menu: tombol ☰ atau geser dari tepi kiri.`,4.5)};
  }
- G.on=true;G.el.hidden=false;document.body.classList.add('ingal');G.size();if(!G.items.length)G.load();cancelAnimationFrame(G.raf);G.raf=requestAnimationFrame(G.draw);
+ G.on=true;G.el.hidden=false;document.body.classList.add('ingal');G.size();if(!G.items.length)G.load();else say(G.hint,3.2);cancelAnimationFrame(G.raf);G.raf=requestAnimationFrame(G.draw);
 }
+
+/* ===== Transisi halaman: tebasan katana, halaman terbelah, belahan terbang seperti kain ===== */
+function cut(){
+ const F=window.SakugaFX;if(!F||F.calm||matchMedia('(prefers-reduced-motion:reduce)').matches||!m.firstElementChild)return false;
+ cut.end?.();
+ const vw=document.documentElement.clientWidth,vh=innerHeight,sy=scrollY,mr=m.getBoundingClientRect(),oldH=getComputedStyle(document.documentElement).getPropertyValue('--h');
+ const snap=m.cloneNode(true);snap.className='';snap.removeAttribute('style');
+ [...m.children].forEach((c,i)=>{const r=c.getBoundingClientRect();if(r.bottom<-80||r.top>vh+80){const s=snap.children[i];s.style.height=r.height+'px';s.replaceChildren()}});
+ snap.querySelectorAll('sakuga-button').forEach(b=>{const e=document.createElement('span');e.textContent=b.textContent;e.style.cssText='flex:none;padding:12px 22px;border:3px solid #2b2450;border-radius:15px;background:#fff;font-weight:800;box-shadow:5px 6px 0 #b8b3ff;'+(b.matches(':last-child')?'margin-left:auto':'');b.replaceWith(e)});
+ Object.assign(snap.style,{position:'absolute',left:mr.left+'px',top:mr.top+'px',width:mr.width+'px',margin:'0'});
+ let N=Math.max(6,Math.min(12,Math.round(vw/90)));if(snap.querySelectorAll('*').length>1800)N=6;
+ const y0=vh*.6,y1=vh*.38,yAt=x=>y0+(y1-y0)*x/vw,cy=(y0+y1)/2,deg=Math.atan2(y1-y0,vw)*180/Math.PI;
+ const root=document.createElement('div');root.id='cut';root.setAttribute('aria-hidden','true');root.style.setProperty('--h',oldH);
+ const gl=document.createElement('i'),fl=document.createElement('i'),len=Math.hypot(vw,y1-y0)*1.2;gl.className='gl';fl.className='fl';
+ gl.style.cssText=`left:${vw/2-len/2}px;top:${cy-34}px;width:${len}px;height:68px`;root.append(gl);
+ const G=[-1,1].map(d=>({d,s:[]}));
+ for(const g of G)for(let i=0;i<N;i++){
+  const a=Math.max(0,i*vw/N-.6),b=Math.min(vw,(i+1)*vw/N+.6),w=b-a,ya=yAt(a),yb=yAt(b),T=g.d<0?0:Math.min(ya,yb),H=g.d<0?Math.max(ya,yb):vh-T;
+  const el=document.createElement('div'),vp=document.createElement('div');el.className='st';
+  el.style.cssText=`left:${a}px;top:${T}px;width:${w}px;height:${H}px;transform-origin:50% ${g.d<0?'30%':'70%'};background:#fffaf3 radial-gradient(#7b6cf626 1.5px,transparent 2px) ${-a}px ${-sy-T}px/22px 22px;clip-path:polygon(${g.d<0?`0 0,${w}px 0,${w}px ${yb}px,0 ${ya}px`:`0 ${ya-T}px,${w}px ${yb-T}px,${w}px ${H}px,0 ${H}px`})`;
+  vp.style.cssText=`position:absolute;left:${-a}px;top:${-T}px;width:${vw}px;height:${vh}px`;vp.append(snap.cloneNode(true));el.append(vp);root.append(el);
+  g.s.push({el,H,y:0,vy:0,x:0,vx:0,r:0,vr:0,f:0,vf:0,rel:.06+i/N*.15+Math.random()*.02,pw:.85+Math.random()*.3});
+ }
+ root.append(fl);document.body.append(root);
+ const rot=`rotate(${deg}deg)`;
+ gl.animate([{opacity:1,transform:`${rot} scaleY(.04)`},{opacity:1,offset:.22,transform:`${rot} scaleY(1)`},{opacity:0,transform:`${rot} scaleY(1.7)`}],{duration:700,delay:90,fill:'forwards'});
+ fl.animate([{opacity:.95},{opacity:0}],{duration:380,delay:90,easing:'ease-out',fill:'forwards'});
+ setTimeout(()=>{ // efek Sakuga: tebasan lurus, ledakan, onomatope
+  const ax=-vw*.04,ay=yAt(ax),bx=vw*1.04,by=yAt(bx),dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L;
+  F.add(.4,k=>{const g=F.g,P=F.P,h=F.out(F.clamp(k/.38)),t=F.inn(F.clamp((k-.3)/.7));if(h-t<.01)return;
+   const poly=T=>{const p=new Path2D(),N=26,pt=(u,s)=>{const q=(u-t)/(h-t),w=T*Math.sin(q*Math.PI)**.7*s/2;return[ax+dx*u+nx*w,ay+dy*u+ny*w]};
+    for(let i=0;i<=N;i++){const[x,y]=pt(F.lerp(t,h,i/N),1);i?p.lineTo(x,y):p.moveTo(x,y)}
+    for(let i=N;i>=0;i--){const[x,y]=pt(F.lerp(t,h,i/N),-1);p.lineTo(x,y)}p.closePath();return p};
+   g.save();g.fillStyle=P.accent;g.fill(poly(26));g.fillStyle=P.fill;g.fill(poly(11));g.strokeStyle=P.ink;g.lineWidth=2;g.stroke(poly(26));g.restore()});
+  setTimeout(()=>{const X=vw*.5+scrollX,Y=cy+scrollY;F.impactFlash(X,Y,{r:Math.min(vw,vh)*.3});F.shards(X,Y,{n:11,speed:300,arc:F.TAU});F.sfx('shakin',X,Y-vh*.17,{size:Math.min(120,vw*.28)});
+   for(let i=0;i<4;i++)setTimeout(()=>{const x=vw*(.12+.76*Math.random());F.kira(x+scrollX,yAt(x)+scrollY,{r:14})},i*70)},80);
+ },0);
+ const sim=(dt,t)=>{for(const g of G){const s=g.s;s.forEach((p,i)=>{const ts=t-p.rel;if(ts<0)return;
+   const yl=s[i-1]?.y??p.y,yr=s[i+1]?.y??p.y,xl=s[i-1]?.x??p.x,xr=s[i+1]?.x??p.x;
+   p.vy+=(p.pw*vh*8*Math.exp(-ts/.28)+vh*1.1*(.55+.45*Math.sin(7*t+i*.7))-1.5*p.vy+420*(yl+yr-2*p.y))*dt;p.y+=p.vy*dt;
+   p.vx+=((520+380*Math.sin(2.6*t+i*.5))*(1-Math.exp(-ts*4))-1.1*p.vx+260*(xl+xr-2*p.x))*dt;p.x+=p.vx*dt;
+   const tr=Math.min(1,ts*4)*16*Math.sin(10*ts-.9*i)+g.d*ts*20,tf=38*Math.min(1,ts*3)*Math.sin(7.5*ts-.9*i+1);
+   p.vr+=(-190*(p.r-tr)-14*p.vr)*dt;p.r+=p.vr*dt;p.vf+=(-160*(p.f-tf)-12*p.vf)*dt;p.f+=p.vf*dt;
+   p.el.style.transform=`translate3d(${p.x}px,${g.d*p.y}px,0) rotate(${p.r}deg) rotateX(${p.f}deg)`})}};
+ let raf,done=false;const t0=performance.now();let last=t0;
+ const end=()=>{if(done)return;done=true;cancelAnimationFrame(raf);root.remove();cut.end=null};cut.end=end;
+ const tick=now=>{const t=(now-t0)/1000,dt=Math.min(.033,(now-last)/1000);last=now;for(let k=0;k<3;k++)sim(dt/3,t);
+  if(t>.4&&G.every(g=>g.s.every(p=>p.y>p.H+200))||t>2.4)return end();raf=requestAnimationFrame(tick)};
+ raf=requestAnimationFrame(tick);setTimeout(end,3200);
+ return true;
+}
+
+/* Geser dari tepi kiri layar untuk membuka sidebar (sentuh & mouse), termasuk di halaman Daftar gambar */
+let ed=null;
+const edgeOn=(x,y)=>{if(x<=24&&!nav.classList.contains('open')&&!$('#splash'))ed=[x,y]};
+const edgeMv=(x,y)=>{if(!ed)return;const dx=x-ed[0],dy=Math.abs(y-ed[1]);
+ if(dx>44&&dy<dx*.9){ed=null;nav.classList.add('open');F.sfx('shu',70,innerHeight*.5,{size:56})}else if(dy>60&&dy>dx)ed=null};
+addEventListener('touchstart',e=>edgeOn(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
+addEventListener('touchmove',e=>edgeMv(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
+addEventListener('touchend',()=>ed=null);addEventListener('touchcancel',()=>ed=null);
+addEventListener('pointerdown',e=>e.pointerType==='mouse'&&edgeOn(e.clientX,e.clientY));
+addEventListener('pointermove',e=>e.pointerType==='mouse'&&edgeMv(e.clientX,e.clientY));
+addEventListener('pointerup',()=>ed=null);
