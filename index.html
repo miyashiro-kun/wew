@@ -2,11 +2,13 @@
 <title>Materi Panduan SSW</title><meta name="claude:search" content="A study website for the Materi Panduan SSW, Indonesian-language material for Japan’s Specified Skilled Worker exams. Readers browse parts and chapters, search, toggle furigana and hide vocabulary meanings. Material design with animated transitions.">
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css"></head><body>
-<header><button id="menu" aria-label="Daftar isi">☰</button><input id="q" type="search" placeholder="Cari kata atau bab" aria-label="Cari"><label class="sw">ふり<sakuga-toggle id="fu" checked label="Tampilkan furigana"></sakuga-toggle></label><label class="sw">Hafalan<sakuga-toggle id="hd" label="Sembunyikan arti"></sakuga-toggle></label><div id="bar"></div></header>
+<header><button id="menu" aria-label="Daftar isi">☰</button><sakuga-composer id="q" placeholder="Cari kata atau bab"></sakuga-composer><label class="sw">ふり<sakuga-toggle id="fu" checked label="Tampilkan furigana"></sakuga-toggle></label><label class="sw">Hafalan<sakuga-toggle id="hd" label="Sembunyikan arti"></sakuga-toggle></label><div id="bar"></div></header>
 <nav></nav><div id="scrim"></div><main></main><button id="top" aria-label="Ke atas">↑</button><dialog></dialog>
 <script src="data/toc.js"></script>
 <script src="js/lib/core.js"></script>
 <script src="js/lib/button.js"></script>
 <script src="js/lib/toggle.js"></script>
+<script src="js/lib/composer.js"></script>
+<script src="js/lib/accordion.js"></script>
 
 <script src="js/app.js"></script></body></html>
