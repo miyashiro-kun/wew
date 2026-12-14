@@ -62,10 +62,10 @@ function frame(t){const dt=Math.min(.032,(t-last)/1000||.016);last=t;
  if([A,B].some(s=>Math.abs(s.x-to)>.002||Math.abs(s.v)>.02))raf=requestAnimationFrame(frame);
  else{raf=0;A.x=B.x=to;A.v=B.v=0;if(to){paint(nav,A);paint(wave,B)}else nav.style.visibility=wave.style.visibility=''}}
 new MutationObserver(()=>{const n=nav.classList.contains('open')?1:0;if(n===to)return;to=n;if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}).observe(nav,{attributeFilter:['class']});
-const bar=$('#q'),sp=$('#splash'),pg=sp.querySelector('sakuga-progress');let rest;
-addEventListener('scroll',()=>{if(document.activeElement===bar)return;bar.classList.add('away');clearTimeout(rest);rest=setTimeout(()=>bar.classList.remove('away'),700)},{passive:true});
+const bar=$('#q'),dock=$('#dock'),sp=$('#splash'),pg=sp.querySelector('sakuga-progress');let rest;
+addEventListener('scroll',()=>{if(document.activeElement===bar)return;dock.classList.add('away');clearTimeout(rest);rest=setTimeout(()=>dock.classList.remove('away'),700)},{passive:true});
 for(const ev of['touchmove','wheel'])addEventListener(ev,e=>{if(e.target!==bar&&document.activeElement===bar)q().blur()},{passive:true});
-window.visualViewport?.addEventListener('resize',()=>bar.style.setProperty('--kb',Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop)+'px'));
+window.visualViewport?.addEventListener('resize',()=>dock.style.setProperty('--kb',Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop)+'px'));
 let over=false;function enter(){if(over)return;over=true;sp.classList.add('out');setTimeout(()=>{sp.remove();const h=$('.hero h1');if(h){const p=F.at(h,.7,.2);boom(p.x,p.y+30,'don')}},650)}
 customElements.whenDefined('sakuga-progress').then(()=>{const t0=performance.now(),tick=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/2300);pg.set(k,true);if(k===1)clearInterval(tick)},60);
  pg.addEventListener('sakuga:done',()=>setTimeout(enter,600))});
