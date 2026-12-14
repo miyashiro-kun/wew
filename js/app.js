@@ -1,6 +1,7 @@
 
 const D=window.TOC,$=s=>document.querySelector(s),m=$('main'),nav=$('nav'),HUE=[215,24,340,42,130,195,280];
-nav.innerHTML='<a href="#home"><b>Beranda</b></a>'+D.map((p,i)=>`<sakuga-accordion heading="${p.t}">${p.ch.map((c,j)=>`<a href="#c-${i}-${j}">${j?j+'. ':''}${c.t}</a>`).join('')}</sakuga-accordion>`).join('');
+const set=$('.set');nav.innerHTML='<a href="#home"><b>Beranda</b></a>'+D.map((p,i)=>`<sakuga-accordion heading="${p.t}">${p.ch.map((c,j)=>`<a href="#c-${i}-${j}">${j?j+'. ':''}${c.t}</a>`).join('')}</sakuga-accordion>`).join('');
+nav.prepend(set);
 const flat=D.flatMap((p,i)=>p.ch.map((c,j)=>[i,j]));
 let text;
 const jobs=[];
@@ -35,7 +36,7 @@ $('#hd').addEventListener('change',e=>document.body.classList.toggle('hide',e.ta
 $('#top').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 onscroll=()=>{const h=document.documentElement.scrollHeight-innerHeight;$('#bar').style.width=(h>0?scrollY/h*100:0)+'%';$('#top').classList.toggle('on',scrollY>500)};
 document.addEventListener('click',e=>{const t=e.target,b=t.closest('button,.tile,nav a');
- if(b){const r=b.getBoundingClientRect(),s=document.createElement('span'),z=Math.max(r.width,r.height);s.className='rip';s.style.cssText=`width:${z}px;height:${z}px;left:${e.clientX-r.left-z/2}px;top:${e.clientY-r.top-z/2}px`;if(!b.matches('#top'))b.style.position='relative';b.style.overflow='hidden';b.append(s);setTimeout(()=>s.remove(),600)}
+ if(b){const r=b.getBoundingClientRect(),s=document.createElement('span'),z=Math.max(r.width,r.height);s.className='rip';s.style.cssText=`width:${z}px;height:${z}px;left:${e.clientX-r.left-z/2}px;top:${e.clientY-r.top-z/2}px`;if(!b.matches('#top,#menu'))b.style.position='relative';b.style.overflow='hidden';b.append(s);setTimeout(()=>s.remove(),600)}
  t.closest('td')?.classList.toggle('show');
  const g=$('dialog');if(t.matches('figure img')){g.innerHTML=`<img src="${t.src}" alt="">`;g.showModal()}else if(g.open)g.close()});
 route();
@@ -49,7 +50,6 @@ document.addEventListener('click',e=>{const t=e.target,x=e.pageX,y=e.pageY,go=t.
  else if(t.closest('#top')){F.puff(x,y,{n:9});F.sfx('hyun',x-60,y-30)}
  else if(!t.closest('button,input,sakuga-toggle,sakuga-composer,sakuga-accordion')){F.kira(x,y)}});
 addEventListener('hashchange',()=>{const[x,y]=mid();F.windRibbon(x,y,{len:Math.min(320,innerWidth*.7),thick:16});F.puff(x,y+60,{n:6})});
-setTimeout(()=>{const h=$('.hero h1');if(h){const p=F.at(h,.7,.2);boom(p.x,p.y+30,'don')}},600);
 const wave=document.createElement('div');wave.id='wave';nav.before(wave);
 const A={x:0,v:0},B={x:0,v:0};let to=0,raf,last;
 function step(s,k,dt){s.v+=(-k*(s.x-to)-2*Math.sqrt(k)*.72*s.v)*dt;s.x+=s.v*dt}
@@ -61,3 +61,11 @@ function frame(t){const dt=Math.min(.032,(t-last)/1000||.016);last=t;
  if([A,B].some(s=>Math.abs(s.x-to)>.002||Math.abs(s.v)>.02))raf=requestAnimationFrame(frame);
  else{raf=0;A.x=B.x=to;A.v=B.v=0;if(to){paint(nav,A);paint(wave,B)}else nav.style.visibility=wave.style.visibility=''}}
 new MutationObserver(()=>{const n=nav.classList.contains('open')?1:0;if(n===to)return;to=n;if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}).observe(nav,{attributeFilter:['class']});
+const bar=$('#q'),sp=$('#splash'),pg=sp.querySelector('sakuga-progress');let rest;
+addEventListener('scroll',()=>{if(document.activeElement===bar)return;bar.classList.add('away');clearTimeout(rest);rest=setTimeout(()=>bar.classList.remove('away'),700)},{passive:true});
+for(const ev of['touchmove','wheel'])addEventListener(ev,e=>{if(e.target!==bar&&document.activeElement===bar)q().blur()},{passive:true});
+window.visualViewport?.addEventListener('resize',()=>bar.style.setProperty('--kb',Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop)+'px'));
+let over=false;function enter(){if(over)return;over=true;sp.classList.add('out');setTimeout(()=>{sp.remove();const h=$('.hero h1');if(h){const p=F.at(h,.7,.2);boom(p.x,p.y+30,'don')}},650)}
+customElements.whenDefined('sakuga-progress').then(()=>{const t0=performance.now(),tick=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/2300);pg.set(k,true);if(k===1)clearInterval(tick)},60);
+ pg.addEventListener('sakuga:done',()=>setTimeout(enter,600))});
+setTimeout(enter,3600);
