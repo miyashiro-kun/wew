@@ -4,22 +4,50 @@ const set=$('.set');nav.innerHTML='<a href="#home"><b>Beranda</b></a>'+D.map((p,
 nav.prepend(set);nav.insertAdjacentHTML('beforeend','<a class="gal" href="#galeri">Daftar gambar</a>');
 const flat=D.flatMap((p,i)=>p.ch.map((c,j)=>[i,j]));
 let text,pend=false;
+/* Ingat posisi baca (bab + posisi gulir) dan debounce pindah halaman dari stepper */
+const KEY='ssw:pos';let cur=null,rs=null,st,pgT;
+try{rs=JSON.parse(localStorage.getItem(KEY))}catch{}
+history.scrollRestoration='manual';
+/* Stepper: pindah halaman setelah jeda (ms). n = nomor halaman 1..max */
+function jump(s,n,ms){clearTimeout(pgT);pgT=setTimeout(()=>{s.value=n;const h=`#c-${s.dataset.part}-${n-1}`;if(location.hash!==h)location.hash=h},ms)}
+/* Angka stepper bisa diketik: hanya digit, tidak boleh melebihi jumlah halaman topik; pindah 1 detik setelah ketikan terakhir, atau langsung saat Enter */
+function edit(s){const r=s.root,ro=r?.querySelector('.readout');if(!ro)return;
+ const mx=s.max,mn=s.min,ed=document.createElement('input');let ok='';
+ r.querySelector('.pill').setAttribute('aria-label','Pilih halaman');
+ Object.assign(ed,{className:'ed',type:'text',inputMode:'numeric',autocomplete:'off',maxLength:String(mx).length,title:'Ketik nomor halaman'});
+ ed.setAttribute('aria-label','Nomor halaman, 1 sampai '+mx);ed.setAttribute('enterkeyhint','go');
+ const sty=document.createElement('style');sty.textContent='.readout{position:relative}.ed{position:absolute;left:50%;top:50%;width:48px;height:36px;margin:-18px 0 0 -24px;padding:0;border:0;border-radius:10px;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:transparent;font:900 26px/1 -apple-system,"Segoe UI",system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums;outline:0;cursor:text;-webkit-appearance:none;appearance:none}.ed:focus{background:#efeeff;color:var(--sk-ink);-webkit-text-fill-color:var(--sk-ink);caret-color:#ff3d8b;box-shadow:0 0 0 2px #ff3d8b}.readout:focus-within .num{visibility:hidden}';r.append(sty);
+ ro.append(ed);s._ed=ed;
+ ed.onfocus=()=>{ed.value=ok=String(s.value);ed.select();setTimeout(()=>ed.select())};
+ ed.oninput=()=>{let v=ed.value.replace(/\D/g,'');if(v&&+v>mx)v=ok;ed.value=ok=v;if(v&&+v>=mn)jump(s,+v,1000);else clearTimeout(pgT)};
+ ed.onkeydown=e=>{const k=e.key;
+  if(k==='Enter'){e.preventDefault();ed.blur()}
+  else if(k==='ArrowLeft'||k==='ArrowRight')e.stopPropagation();
+  else if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();e.stopPropagation();s.step(k==='ArrowUp'?1:-1);ed.value=ok=String(s.value)}};
+ ed.onblur=()=>{if(ed.value&&+ed.value>=mn)jump(s,+ed.value,0);else clearTimeout(pgT)}}
+const remember=()=>{if(cur)try{localStorage.setItem(KEY,JSON.stringify({h:cur,y:Math.round(scrollY)}))}catch{}};
 const jobs=[];
-window.PART=(i,a)=>a.forEach((h,j)=>D[i].ch[j].h=h);
+/* Data bab punya <b> yang tidak seimbang di judul (mis. "...: </b><b>三定</h3>"). Tanpa perbaikan, <b> itu bocor ke semua isi sesudahnya. */
+const bal=x=>{let d=0;x=x.replace(/<(\/?)b>/g,(m,c)=>c?d?(d--,m):'':(d++,m));return x+'</b>'.repeat(d)};
+const fixH=h=>h.replace(/<h([1-3])>([\s\S]*?)<\/h\1>/g,(m,n,x)=>`<h${n}>${bal(x)}</h${n}>`);
+window.PART=(i,a)=>a.forEach((h,j)=>D[i].ch[j].h=fixH(h));
 const load=i=>jobs[i]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=`data/part-${i+1}.js`;s.onload=ok;s.onerror=()=>{jobs[i]=null;s.remove();no()};document.head.append(s)});
 const fail=()=>show('<h2>Materi gagal dimuat. Periksa koneksi, lalu muat ulang halaman.</h2>',232);
 const io=new IntersectionObserver(a=>a.forEach(x=>{if(x.isIntersecting){x.target.classList.add('see');io.unobserve(x.target)}}),{rootMargin:'0px 0px -30px'});
-function show(h,hue){const tr=pend&&cut();pend=false;document.documentElement.style.setProperty('--h',hue);m.className='';m.innerHTML=h;void m.offsetWidth;m.className='in';scrollTo(0,0);
+function show(h,hue,key){const tr=pend&&cut();pend=false;document.documentElement.style.setProperty('--h',hue);m.className='';m.innerHTML=h;void m.offsetWidth;m.className='in';scrollTo(0,0);cur=key||null;const r=rs;rs=null;if(r&&key&&r.h===key&&r.y>0)scrollTo(0,r.y);remember();
+ m.querySelectorAll('sakuga-stepper').forEach(edit);
  m.style.animationDelay=tr?'.4s':'';m.style.animationFillMode=tr?'backwards':'';m.querySelectorAll('section').forEach(x=>tr?setTimeout(()=>io.observe(x),400):io.observe(x));
  m.querySelectorAll('table').forEach(t=>{const h=[...t.rows[0].cells];if(h[0].tagName!=='TH')return;const l=h.map(c=>{const n=c.cloneNode(true);n.querySelectorAll('rt').forEach(r=>r.remove());return n.textContent});t.classList.add('stack');[...t.rows].forEach(r=>[...r.cells].forEach((c,k)=>c.dataset.l=l[k]||''))})}
+const resume=()=>{try{const[,a,b]=(JSON.parse(localStorage.getItem(KEY))?.h||'').match(/^#c-(\d+)-(\d+)$/)||[],c=D[a]?.ch[b];
+ return c?`<a class="tile resume" style="--h:${HUE[a]}" href="#c-${a}-${b}"><b>Lanjutkan membaca</b>${c.t}<small>${D[a].t} · halaman ${+b+1} dari ${D[a].ch.length}</small><i>続</i></a>`:''}catch{return ''}};
 function route(){nav.classList.remove('open');const[k,i,j]=location.hash.slice(1).split('-');
  nav.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.hash===location.hash));
  if(k==='galeri'){pend=false;return gallery(1)}gallery(0);
- if(k!=='c'||!D[i]?.ch[j])return show(`<div class="hero"><h1>Materi Panduan SSW</h1><p lang="ja">しごとの にほんごを、まなぼう</p><p>Materi ujian keterampilan untuk bekerja di Jepang, dengan bahasa yang sederhana.</p></div><div class="grid">${D.map((p,i)=>`<a class="tile" style="--h:${HUE[i]}" href="#c-${i}-0"><b>${p.t}</b>${p.ch.length-1} bab<i>${'共食介建農車宿'[i]}</i></a>`).join('')}</div>`,232);
+ if(k!=='c'||!D[i]?.ch[j])return show(`<div class="hero"><h1>Materi Panduan SSW</h1><p lang="ja">しごとの にほんごを、まなぼう</p><p>Materi ujian keterampilan untuk bekerja di Jepang, dengan bahasa yang sederhana.</p></div><div class="grid">${resume()}${D.map((p,i)=>`<a class="tile" style="--h:${HUE[i]}" href="#c-${i}-0"><b>${p.t}</b>${p.ch.length-1} bab<i>${'共食介建農車宿'[i]}</i></a>`).join('')}</div>`,232);
  if(D[i].ch[j].h===undefined)return load(+i).then(route,fail);
- const n=flat.findIndex(f=>f[0]==i&&f[1]==j),go=(f,l,v)=>f?`<sakuga-button ${v} data-go="#c-${f[0]}-${f[1]}">${l}</sakuga-button>`:'';
+ const n=flat.findIndex(f=>f[0]==i&&f[1]==j),go=(f,l,v,c)=>f?`<sakuga-button class="${c}" ${v} data-go="#c-${f[0]}-${f[1]}">${l}</sakuga-button>`:'';
  const body=D[i].ch[j].h.split(/(?=<h[123]>)/).filter(x=>x.trim()).map(x=>`<section>${x}</section>`).join('');
- show(`<div class="title"><small>${D[i].t}</small><h1>${D[i].ch[j].t}</h1></div>${body}<div class="pn">${go(flat[n-1],'Sebelumnya','variant="secondary"')}${go(flat[n+1],'Berikutnya','')}</div>`,HUE[i]);
+ show(`<div class="title"><small>${D[i].t}</small><h1>${D[i].ch[j].t}</h1></div>${body}<div class="pn">${go(flat[n-1],'Sebelumnya','variant="secondary"','prv')}<div class="mid"><sakuga-stepper data-part="${i}" value="${+j+1}" min="1" max="${D[i].ch.length}"></sakuga-stepper><small>dari ${String(D[i].ch.length).padStart(2,'0')} halaman · ketuk angka untuk mengetik</small></div>${go(flat[n+1],'Berikutnya','','nxt')}</div>`,HUE[i],location.hash);
  nav.querySelectorAll('sakuga-accordion')[i].quiet()}
 async function search(v){const raw=v;v=v.trim().toLowerCase();if(v.length<2)return route();
  try{await Promise.all(D.map((_,i)=>load(i)))}catch{return fail()}
@@ -30,12 +58,15 @@ async function search(v){const raw=v;v=v.trim().toLowerCase();if(v.length<2)retu
 let timer;const q=()=>$('#q').root.querySelector('input');
 $('#q').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>search(q().value),250)});
 $('#q').addEventListener('send',e=>{clearTimeout(timer);search(e.detail.text)});
-onhashchange=()=>{clearTimeout(timer);q().value='';pend=!document.body.classList.contains('ingal');route()};
+m.addEventListener('change',e=>{const s=e.target.closest?.('sakuga-stepper');if(!s)return;if(s._ed)s._ed.value=String(s.value);jump(s,s.value,1000)});
+onhashchange=()=>{clearTimeout(timer);clearTimeout(pgT);q().value='';pend=!document.body.classList.contains('ingal');route()};
 $('#menu').onclick=()=>nav.classList.add('open');$('#scrim').onclick=()=>nav.classList.remove('open');
 onkeydown=e=>{if(e.key==='Escape')nav.classList.remove('open')};
 $('#fu').addEventListener('change',e=>document.body.classList.toggle('nof',!e.target.checked));
 $('#hd').addEventListener('change',e=>document.body.classList.toggle('hide',e.target.checked));
 $('#top').onclick=()=>scrollTo({top:0,behavior:'smooth'});
+addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(remember,300)},{passive:true});
+addEventListener('pagehide',remember);document.addEventListener('visibilitychange',()=>document.hidden&&remember());
 onscroll=()=>{const h=document.documentElement.scrollHeight-innerHeight;$('#bar').style.width=(h>0?scrollY/h*100:0)+'%';$('#top').classList.toggle('on',scrollY>500)};
 document.addEventListener('click',e=>{const t=e.target,b=t.closest('button,.tile,nav a');
  if(b){const r=b.getBoundingClientRect(),s=document.createElement('span'),z=Math.max(r.width,r.height);s.className='rip';s.style.cssText=`width:${z}px;height:${z}px;left:${e.clientX-r.left-z/2}px;top:${e.clientY-r.top-z/2}px`;if(!b.matches('#top,#menu'))b.style.position='relative';b.style.overflow='hidden';b.append(s);setTimeout(()=>s.remove(),600)}
@@ -50,7 +81,7 @@ document.addEventListener('click',e=>{const t=e.target,x=e.pageX,y=e.pageY,go=t.
  else if(t.closest('#menu')){F.slash(x+60,y+40,{len:170});F.sfx('shu',x+80,y+50)}
  else if(t.closest('td')&&document.body.classList.contains('hide')){F.kira(x,y,{r:16});F.sfx('kira',x,y-30,{size:54})}
  else if(t.closest('#top')){F.puff(x,y,{n:9});F.sfx('hyun',x-60,y-30)}
- else if(!t.closest('button,input,sakuga-toggle,sakuga-composer,sakuga-accordion,#space')){F.kira(x,y)}});
+ else if(!t.closest('button,input,sakuga-toggle,sakuga-composer,sakuga-accordion,#space,sakuga-stepper')){F.kira(x,y)}});
 addEventListener('hashchange',()=>{const[x,y]=mid();F.windRibbon(x,y,{len:Math.min(320,innerWidth*.7),thick:16});F.puff(x,y+60,{n:6})});
 const wave=document.createElement('div');wave.id='wave';nav.before(wave);
 const A={x:0,v:0},B={x:0,v:0};let to=0,raf,last;
@@ -124,7 +155,8 @@ function cut(){
  const vw=document.documentElement.clientWidth,vh=innerHeight,sy=scrollY,mr=m.getBoundingClientRect(),oldH=getComputedStyle(document.documentElement).getPropertyValue('--h');
  const snap=m.cloneNode(true);snap.className='';snap.removeAttribute('style');
  [...m.children].forEach((c,i)=>{const r=c.getBoundingClientRect();if(r.bottom<-80||r.top>vh+80){const s=snap.children[i];s.style.height=r.height+'px';s.replaceChildren()}});
- snap.querySelectorAll('sakuga-button').forEach(b=>{const e=document.createElement('span');e.textContent=b.textContent;e.style.cssText='flex:none;padding:12px 22px;border:3px solid #2b2450;border-radius:15px;background:#fff;font-weight:800;box-shadow:5px 6px 0 #b8b3ff;'+(b.matches(':last-child')?'margin-left:auto':'');b.replaceWith(e)});
+ snap.querySelectorAll('sakuga-stepper').forEach(s=>{const e=document.createElement('span');e.textContent='−   [ '+String(s.getAttribute('value')).padStart(2,'0')+' ]   +';e.style.cssText='display:inline-block;white-space:pre;padding:10px 20px;border:3px solid #2b2450;border-radius:999px;background:#fff;font:900 22px/1 system-ui,sans-serif;box-shadow:5px 6px 0 #b8b3ff';s.replaceWith(e)});
+ snap.querySelectorAll('sakuga-button').forEach(b=>{const e=document.createElement('span');e.className=b.className;e.textContent=b.textContent;e.style.cssText='flex:none;padding:12px 22px;border:3px solid #2b2450;border-radius:15px;background:#fff;font-weight:800;box-shadow:5px 6px 0 #b8b3ff;'+(b.matches(':last-child')?'margin-left:auto':'');b.replaceWith(e)});
  Object.assign(snap.style,{position:'absolute',left:mr.left+'px',top:mr.top+'px',width:mr.width+'px',margin:'0'});
  let N=Math.max(6,Math.min(12,Math.round(vw/90)));if(snap.querySelectorAll('*').length>1800)N=6;
  const y0=vh*.6,y1=vh*.38,yAt=x=>y0+(y1-y0)*x/vw,cy=(y0+y1)/2,deg=Math.atan2(y1-y0,vw)*180/Math.PI;
